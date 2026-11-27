@@ -963,7 +963,7 @@ class NLSolver(QuadraticUnstructuredSolverMixin, BaseUnstructuredSolver):
             raise RuntimeError("Can't sample from 'bqm' without dimod. "
                                "Re-install the library with 'bqm' support.")
         try:
-            from dwave.optimization import Model
+            from dwave.optimization import Model, multiply
         except ImportError: # pragma: no cover
             raise RuntimeError("Can't sample from nonlinear model without dwave-optimization. "
                                "Re-install the library with 'nlm' support.")
@@ -972,13 +972,14 @@ class NLSolver(QuadraticUnstructuredSolverMixin, BaseUnstructuredSolver):
         bqm_orig = bqm
         bqm, mapping = bqm_orig.relabel_variables_as_integers(inplace=False)
         bqm.change_vartype(dimod.BINARY, inplace=True)
+        linear, (row, col, quadratic), offset = bqm.to_numpy_vectors()
 
         # build a quadratic model
         model = Model()
         x = model.binary(bqm.num_variables)
-        Q, offset = bqm.to_qubo()
-        qm = model.quadratic_model(x, Q)
-        model.minimize(qm)
+        model.objective = model.constant(offset)
+        model.objective += x @ linear
+        model.objective += multiply(x[row], x[col], quadratic).sum()
 
         future = self.sample_nlm(model, label=label, **params)
 
