@@ -992,7 +992,7 @@ class NLSolver(QuadraticUnstructuredSolverMixin, BaseUnstructuredSolver):
             samples = [x.state(i) for i in range(model.states.size())]
 
             sampleset = dimod.SampleSet.from_samples_bqm(
-                (samples, bqm.variables), bqm)
+                (samples, bqm.variables), bqm, info=future._get_problem_info())
 
             sampleset.relabel_variables(mapping, inplace=True)
             sampleset.change_vartype(bqm_orig.vartype)
