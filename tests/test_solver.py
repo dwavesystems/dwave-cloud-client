@@ -501,12 +501,11 @@ class UnstructuredSubmission(unittest.TestCase):
             f.result()
 
             self.assertEqual(f.problem_type, problem_type)
-            if f.answer_data is None:
-                # bqm/cqm/dqm
-                self.assertIsInstance(f.sampleset, dimod.SampleSet)
-                self.assertEqual(f.sampleset.info.get('problem_id'), f.wait_id())
-            else:
-                # nlm
+            self.assertIsInstance(f.sampleset, dimod.SampleSet)
+            self.assertEqual(f.sampleset.info.get('problem_id'), f.wait_id())
+
+            # nlm only
+            if f.answer_data is not None:
                 self.assertGreater(len(f.answer_data.read()), 0)
 
     def test_sample_nl(self):

@@ -25,6 +25,7 @@ import orjson
 from parameterized import parameterized
 
 from dwave.cloud.client import Client
+from dwave.cloud.computation import Future
 from dwave.cloud.solver import (
     StructuredSolver, BaseUnstructuredSolver, UnstructuredSolver,
     BQMSolver, CQMSolver, DQMSolver, NLSolver, QCDLSolver)
@@ -43,6 +44,7 @@ except ImportError:
 
 try:
     from dwave.optimization import Model as NLModel
+    import dwave.optimization
 except ImportError:
     NLModel = None
 
@@ -454,6 +456,40 @@ class TestNLSolver(unittest.TestCase):
                 problem, params = solver.minimal_problem
                 self.assertIsInstance(problem, NLModel)
                 self.assertIn("time_limit", params)
+
+    @unittest.skipUnless(NLModel, "dwave.optimization not installed")
+    def test_sample_bqm(self):
+        # test model --> bqm, states --> sampleset
+
+        bqm = dimod.BQM.from_ising({"a": 1, "b": 0}, {"ab": 1})
+
+        def mock_sample_nlm(model, **kwargs):
+            # variables: sanity check
+            vs = list(model.iter_decisions())
+            self.assertEqual(len(vs), 1)
+            x = vs[0]
+            self.assertIsInstance(x, dwave.optimization.symbols.numbers.BinaryVariable)
+            self.assertEqual(x.size(), bqm.num_variables)
+
+            # save states
+            with model.lock():
+                model.states.resize(1)
+                x.set_state(0, [0, 1])
+
+                states_file = io.BytesIO()
+                model.states.into_file(states_file)
+                states_file.seek(0)
+
+            future = Future(self.mock_nl_solver, id_=None)
+            future._load_result = lambda: None
+            future._result = dict(answer=states_file)
+            return future
+
+        with mock.patch.object(self.mock_nl_solver, "sample_nlm", mock_sample_nlm):
+            future = self.mock_nl_solver.sample_bqm(bqm)
+            ss = future.sampleset
+            self.assertEqual(len(ss), 1)
+            self.assertEqual(ss.first.energy, -2)
 
 
 class TestQCDLSolver(unittest.TestCase):
