@@ -1273,3 +1273,20 @@ class TestGraphDigest(unittest.TestCase):
         graph = dwave.graphs.zephyr_graph(12)
         digest = graph_digest(graph.nodes, graph.edges)
         self.assertEqual(digest, '01c49c240d')
+
+    def test_types(self):
+        self.assertEqual(
+            graph_digest([1], [(2, 3)]),
+            graph_digest([numpy.int8(1)], [(numpy.int16(2), numpy.int32(3))])
+        )
+
+    @parameterized.expand([
+        ([2.0], []),
+        ([], [(1.0, 2)]),
+        ([numpy.float32(1)], []),
+        ('abc', []),
+        ([], ['ab']),
+    ])
+    def test_strict_type_validation(self, qubits, couplers):
+        with self.assertRaises(TypeError):
+            graph_digest(qubits, couplers)

@@ -20,6 +20,7 @@
 
 from collections.abc import Iterable
 from itertools import chain
+from numbers import Integral
 
 __all__ = [
     "graph_digest",
@@ -40,15 +41,25 @@ def _polynomial_rolling_hash(graph: Iterable[int], prime_base: int, modulo: int)
     return value
 
 
-def graph_digest(qubits: Iterable[int],
-                 couplers: Iterable[tuple[int, int]],
-                 version: int = 1) -> str:
-    """QPU working graph identifier (digest).
+def graph_digest(qubits: Iterable[Integral],
+                 couplers: Iterable[tuple[Integral, Integral]],
+                 *,
+                 version: int = 1,
+                 strict: bool = False) -> str:
+    """QPU working graph identifier (digest), as returned by SAPI in
+    ``graph_id`` solver identity field for QPU solvers.
 
     Args:
-        qubits: Working graph qubits.
-        couplers: Working graph couplers.
-        version: Digest algorithm version. Only ``version=1`` is supported.
+        qubits:
+            Working QPU graph qubits (nodes).
+        couplers:
+            Working QPU graph couplers (edges).
+        version:
+            Digest algorithm version. Only ``version=1`` is supported.
+        strict:
+            Strict input graph validation. Raises ``ValueError`` on duplicate
+            qubits or couplers, and for directed graphs (version 1 of the digest
+            algorithm requires an undirected graph).
 
     Returns:
         Graph digest as a string (8 hex chars), with a 2-char zero-padded version prefix.
@@ -57,7 +68,13 @@ def graph_digest(qubits: Iterable[int],
     if version != 1:
         raise ValueError(f"Unknown graph digest {version=}")
 
-    flattened = chain(sorted(qubits), *sorted(couplers))
+    # basic type validation
+    if any(not isinstance(qubit, Integral) for qubit in chain(qubits, *couplers)):
+        raise TypeError("Integral qubit values required")
+    if any(len(coupler) != 2 for coupler in couplers):
+        raise TypeError("All couplers have to be pairs")
+
+    flattened = map(int, chain(sorted(qubits), *sorted(couplers)))
 
     value = _polynomial_rolling_hash(
         flattened, prime_base=_GRAPH_DIGEST_V1_PRIME_BASE, modulo=_GRAPH_DIGEST_V1_MODULO)
