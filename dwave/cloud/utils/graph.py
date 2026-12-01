@@ -45,6 +45,7 @@ def graph_digest(qubits: Iterable[Integral],
                  couplers: Iterable[tuple[Integral, Integral]],
                  *,
                  version: int = 1,
+                 normalize: bool = False,
                  strict: bool = False) -> str:
     """QPU working graph identifier (digest), as returned by SAPI in
     ``graph_id`` solver identity field for QPU solvers.
@@ -56,6 +57,8 @@ def graph_digest(qubits: Iterable[Integral],
             Working QPU graph couplers (edges).
         version:
             Digest algorithm version. Only ``version=1`` is supported.
+        normalize:
+            Normalize the input graph, ignoring coupler directedness.
         strict:
             Strict input graph validation. Raises ``ValueError`` on duplicate
             qubits or couplers, and for directed graphs (version 1 of the digest
@@ -74,7 +77,28 @@ def graph_digest(qubits: Iterable[Integral],
     if any(len(coupler) != 2 for coupler in couplers):
         raise TypeError("All couplers have to be pairs")
 
-    flattened = map(int, chain(sorted(qubits), *sorted(couplers)))
+    if normalize and strict:
+        # fold a directed graph to undirected
+        couplers = [(a, b) if a <= b else (b, a) for a, b in couplers]
+
+    elif normalize:
+        # fold a directed graph to undirected
+        couplers = {(a, b) if a <= b else (b, a) for a, b in couplers}
+        # add the missing qubits
+        qubits = set().union(qubits, *couplers)
+
+    qubits = sorted(qubits)
+    couplers = sorted(couplers)
+
+    if strict:
+        if any(a == b for a, b in zip(qubits, qubits[1:])):
+            raise ValueError("Duplicate qubits not allowed")
+        if any(a == b for a, b in zip(couplers, couplers[1:])):
+            raise ValueError("Duplicate couplers not allowed")
+        if set(qubits) != set(chain.from_iterable(couplers)):
+            raise ValueError("Mismatch in qubits and couplers used")
+
+    flattened = map(int, chain(qubits, *couplers))
 
     value = _polynomial_rolling_hash(
         flattened, prime_base=_GRAPH_DIGEST_V1_PRIME_BASE, modulo=_GRAPH_DIGEST_V1_MODULO)

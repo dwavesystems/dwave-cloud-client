@@ -1287,6 +1287,36 @@ class TestGraphDigest(unittest.TestCase):
         ('abc', []),
         ([], ['ab']),
     ])
-    def test_strict_type_validation(self, qubits, couplers):
+    def test_type_validation(self, qubits, couplers):
         with self.assertRaises(TypeError):
             graph_digest(qubits, couplers)
+
+    def test_graph_normalization(self):
+        undirected = graph_digest([1, 2], [[1, 2]])
+        directed = graph_digest([1, 2], [[1, 2], [2, 1]])
+        directed_normalized = graph_digest([1, 2], [[1, 2], [2, 1]], normalize=True)
+
+        # directed is converted to undirected on normalization
+        self.assertNotEqual(undirected, directed)
+        self.assertEqual(undirected, directed_normalized)
+
+    @parameterized.expand([
+        ([1, 1], []),                   # missing couplers
+        ([], [(1, 2)]),                 # missing qubits
+        ([1, 1, 2], [(1, 2)]),          # duplicate qubits
+        ([1, 2], [(1, 2), (1, 2)]),     # duplicate couplers
+    ])
+    def test_strict_validation(self, qubits, couplers):
+        with self.assertRaises(ValueError):
+            graph_digest(qubits, couplers, strict=True)
+
+    @parameterized.expand([
+        ([], [(1, 2)]),                 # missing qubits
+        ([1, 1], []),                   # missing couplers
+        ([1, 1, 2], [(1, 2)]),          # duplicate qubits
+        ([1, 2], [(1, 2), (1, 2)]),     # duplicate couplers
+        ([1, 2], [(1, 2), (2, 1)]),     # directed couplers
+    ])
+    def test_strict_validation_with_normalization(self, qubits, couplers):
+        with self.assertRaises(ValueError):
+            graph_digest(qubits, couplers, normalize=True, strict=True)
