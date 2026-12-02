@@ -18,7 +18,7 @@
    Added ``dwave.cloud.utils.graph`` module.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from itertools import chain
 from numbers import Integral
 
@@ -70,6 +70,12 @@ def graph_digest(qubits: Iterable[Integral],
 
     if version != 1:
         raise ValueError(f"Unknown graph digest {version=}")
+
+    # expand iterators to avoid exhaustion on first access
+    if not isinstance(qubits, Sequence):
+        qubits = list(qubits)
+    if not isinstance(couplers, Sequence):
+        couplers = list(couplers)
 
     # basic type validation
     if any(not isinstance(qubit, Integral) for qubit in chain(qubits, *couplers)):

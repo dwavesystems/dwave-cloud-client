@@ -1268,6 +1268,17 @@ class TestGraphDigest(unittest.TestCase):
         digest = graph_digest(qubits, couplers)
         self.assertEqual(digest, '0111439a77')
 
+    def test_input_types(self):
+        qubits = (1, 2, 3)
+        couplers = ((1, 2), (2, 3))
+        expected = '0111439a77'
+
+        self.assertEqual(expected, graph_digest(qubits, couplers))
+        self.assertEqual(expected, graph_digest(list(qubits), list(couplers)))
+        self.assertEqual(expected, graph_digest(set(qubits), set(couplers)))
+        self.assertEqual(expected, graph_digest(iter(qubits), iter(couplers)))
+        self.assertEqual(expected, graph_digest((q for q in qubits), (c for c in couplers)))
+
     @unittest.skipUnless(_graphs, "dwave-graphs required for zephyr generator")
     def test_zephyr(self):
         graph = dwave.graphs.zephyr_graph(12)
