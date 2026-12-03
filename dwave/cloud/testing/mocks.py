@@ -12,10 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import uuid
 import itertools
 import random
-from typing import Optional
+import uuid
 
 from dwave.cloud.utils.graph import graph_digest
 
@@ -33,11 +32,11 @@ def uuid_name():
     return str(uuid.uuid4())
 
 
-def solver_configuration_data(identity: dict = None,
-                              status: str = None,
-                              description: str = None,
-                              properties: dict = None,
-                              avg_load: float = None) -> dict:
+def solver_configuration_data(identity: dict | None = None,
+                              status: str | None = None,
+                              description: str | None = None,
+                              properties: dict | None = None,
+                              avg_load: float | None = None) -> dict:
     """Return data dict describing a solver, as returned by SAPI."""
 
     if identity is None:
@@ -64,15 +63,15 @@ def solver_configuration_data(identity: dict = None,
     }
 
 
-def structured_solver_data(name: str = None,
-                           graph_id: str = None,
-                           status: str = None,
-                           avg_load: float = None,
-                           description: str = None,
-                           properties: dict = None,
+def structured_solver_data(name: str | None = None,
+                           graph_id: str | None = None,
+                           status: str | None = None,
+                           avg_load: float | None = None,
+                           description: str | None = None,
+                           properties: dict | None = None,
                            # specific properties for convenience, override `properties` dict
-                           qubits: list[int] = None,
-                           couplers: list[list[int]] = None,
+                           qubits: list[int] | None = None,
+                           couplers: list[tuple[int, int]] | None = None,
                            **kwargs) -> dict:
     """Return data dict describing a structured solver. By default, solver has
     only one qubit.
@@ -155,8 +154,8 @@ def qpu_clique_solver_data(size: int, **kwargs) -> dict:
 
 
 def qpu_chimera_solver_data(m: int,
-                            n: Optional[int] = None,
-                            t: Optional[int] = None,
+                            n: int | None = None,
+                            t: int | None = None,
                             **kwargs) -> dict:
     """Mock QPU solver data with a custom-sized Chimera topology.
 
@@ -332,13 +331,13 @@ def qpu_problem_timing_data(qpu: str = 'advantage') -> dict:
     return name_dict[qpu]
 
 
-def unstructured_solver_data(name: str = None,
-                             status: str = None,
-                             avg_load: float = None,
-                             description: str = None,
-                             properties: dict = None,
+def unstructured_solver_data(name: str | None = None,
+                             status: str | None = None,
+                             avg_load: float | None = None,
+                             description: str | None = None,
+                             properties: dict | None = None,
                              # specific properties for convenience, override `properties` dict
-                             supported_problem_types: list[str] = None,
+                             supported_problem_types: list[str] | None = None,
                              **kwargs) -> dict:
     """Return data dict describing an unstructured solver."""
 
