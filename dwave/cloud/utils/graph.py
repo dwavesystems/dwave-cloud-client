@@ -63,15 +63,20 @@ def graph_digest(qubits: Iterable[Integral],
             the missing nodes implied by edges.
         strict:
             Strict input graph validation. Raises ``ValueError`` on duplicate
-            qubits or couplers, and for directed graphs (version 1 of the digest
-            algorithm requires an undirected graph).
+            qubits or couplers, on missing qubits (referred to in a coupler),
+            and for directed graphs (version 1 of the digest algorithm requires
+            an undirected graph).
 
     Returns:
-        Graph digest as a string (8 hex chars), with a 2-char zero-padded version prefix.
+        Graph digest as a string (8 hex chars for the digest and a 2-char
+        zero-padded version prefix).
     """
 
     def _canonicalize_edges(edges: Sequence[tuple]) ->  Generator[tuple]:
         return ((a, b) if a <= b else (b, a) for a, b in edges)
+
+    def _has_duplicates(items: Sequence) -> bool:
+        return any(a == b for a, b in zip(items, items[1:]))
 
     if version != 1:
         raise ValueError(f"Unknown graph digest {version=}")
@@ -103,12 +108,15 @@ def graph_digest(qubits: Iterable[Integral],
     couplers = sorted(couplers)
 
     if strict:
-        if any(a == b for a, b in zip(qubits, qubits[1:])):
+        if _has_duplicates(qubits):
             raise ValueError("Duplicate qubits not allowed")
-        if any(a == b for a, b in zip(couplers, couplers[1:])):
-            raise ValueError("Duplicate couplers not allowed")
-        if set(qubits) != set(chain.from_iterable(couplers)):
-            raise ValueError("Mismatch in qubits and couplers used")
+        if _has_duplicates(couplers):
+            raise ValueError("Duplicate couplers and/or directed graph not allowed")
+        if set(chain.from_iterable(couplers)).difference(qubits):
+            raise ValueError("Mismatch between qubits and couplers specified")
+        if not normalize:
+            if _has_duplicates(sorted(_canonicalize_edges(couplers))):
+                raise ValueError(f"Directed graph not allowed in {version=}")
 
     flattened = map(int, chain(qubits, *couplers))
 

@@ -1268,7 +1268,7 @@ class TestGraphDigest(unittest.TestCase):
         digest = graph_digest(qubits, couplers)
         self.assertEqual(digest, '0111439a77')
 
-    def test_input_types(self):
+    def test_iterable_types(self):
         qubits = (1, 2, 3)
         couplers = ((1, 2), (2, 3))
         expected = '0111439a77'
@@ -1285,7 +1285,7 @@ class TestGraphDigest(unittest.TestCase):
         digest = graph_digest(graph.nodes, graph.edges)
         self.assertEqual(digest, '01c49c240d')
 
-    def test_types(self):
+    def test_node_types(self):
         self.assertEqual(
             graph_digest([1], [(2, 3)]),
             graph_digest([numpy.int8(1)], [(numpy.int16(2), numpy.int32(3))])
@@ -1324,23 +1324,37 @@ class TestGraphDigest(unittest.TestCase):
             missing = graph_digest([], [(1, 2)], normalize=True)
             self.assertEqual(full, missing)
 
-    @parameterized.expand([
-        ([1, 1], []),                   # missing couplers
-        ([], [(1, 2)]),                 # missing qubits
-        ([1, 1, 2], [(1, 2)]),          # duplicate qubits
-        ([1, 2], [(1, 2), (1, 2)]),     # duplicate couplers
-    ])
-    def test_strict_validation(self, qubits, couplers):
-        with self.assertRaises(ValueError):
-            graph_digest(qubits, couplers, strict=True)
+    def _assert_raises(self, exc, *args, **kwargs):
+        if exc:
+            with self.assertRaises(exc):
+                graph_digest(*args, **kwargs)
+        else:
+            self.assertIsInstance(graph_digest(*args, **kwargs), str)
 
     @parameterized.expand([
-        ([], [(1, 2)]),                 # missing qubits
-        ([1, 1], []),                   # missing couplers
-        ([1, 1, 2], [(1, 2)]),          # duplicate qubits
-        ([1, 2], [(1, 2), (1, 2)]),     # duplicate couplers
-        ([1, 2], [(1, 2), (2, 1)]),     # directed couplers
+        ([], [], None),                             # sanity check
+        ([1, 2], [(1, 2)], None),                   # sanity check
+        ([], [(1, 2)], ValueError),                 # missing qubits
+        ([1, 5], [(1, 2)], ValueError),             # missing qubit
+        ([1, 2], [], None),                         # extra qubits are allowed
+        ([1, 1, 2], [], ValueError),                # duplicate qubits are not
+        ([1, 2], [(1, 2), (1, 2)], ValueError),     # duplicate couplers
+        ([1, 2], [(1, 2), (2, 1)], ValueError),     # directed graph
+        ([1, 2], [(2, 1)], None),                   # non-canonical couplers are allowed
     ])
-    def test_strict_validation_with_normalization(self, qubits, couplers):
-        with self.assertRaises(ValueError):
-            graph_digest(qubits, couplers, normalize=True, strict=True)
+    def test_strict_validation(self, qubits, couplers, exc):
+        self._assert_raises(exc, qubits, couplers, strict=True)
+
+    @parameterized.expand([
+        ([], [], None),                             # sanity check
+        ([1, 2], [(1, 2)], None),                   # sanity check
+        ([], [(1, 2)], None),                       # missing qubits are now normalized
+        ([1, 5], [(1, 2)], None),                   # missing qubit
+        ([1, 2], [], None),                         # extra qubits are allowed
+        ([1, 1, 2], [], None),                      # duplicate qubits are normalized
+        ([1, 2], [(1, 2), (1, 2)], ValueError),     # duplicate couplers
+        ([1, 2], [(1, 2), (2, 1)], ValueError),     # directed couplers
+        ([1, 2], [(2, 1)], None),                   # non-canonical couplers are allowed
+    ])
+    def test_strict_validation_after_normalization(self, qubits, couplers, exc):
+        self._assert_raises(exc, qubits, couplers, normalize=True, strict=True)
