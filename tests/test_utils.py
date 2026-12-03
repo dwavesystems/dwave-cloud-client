@@ -1303,13 +1303,26 @@ class TestGraphDigest(unittest.TestCase):
             graph_digest(qubits, couplers)
 
     def test_graph_normalization(self):
-        undirected = graph_digest([1, 2], [[1, 2]])
-        directed = graph_digest([1, 2], [[1, 2], [2, 1]])
-        directed_normalized = graph_digest([1, 2], [[1, 2], [2, 1]], normalize=True)
+        with self.subTest("edge canonicalization"):
+            canonical = graph_digest([1, 2], [(1, 2)])
+            noncanonical = graph_digest([1, 2], [(2, 1)])
+            noncanonical_normalized = graph_digest([1, 2], [(2, 1)], normalize=True)
 
-        # directed is converted to undirected on normalization
-        self.assertNotEqual(undirected, directed)
-        self.assertEqual(undirected, directed_normalized)
+            self.assertNotEqual(canonical, noncanonical)
+            self.assertEqual(canonical, noncanonical_normalized)
+
+        with self.subTest("graph undirectedness"):
+            undirected = graph_digest([1, 2], [(1, 2)])
+            directed = graph_digest([1, 2], [(1, 2), (2, 1)])
+            directed_normalized = graph_digest([1, 2], [(1, 2), (2, 1)], normalize=True)
+
+            self.assertNotEqual(undirected, directed)
+            self.assertEqual(canonical, directed_normalized)
+
+        with self.subTest("missing qubits"):
+            full = graph_digest([1, 2], [(1, 2)])
+            missing = graph_digest([], [(1, 2)], normalize=True)
+            self.assertEqual(full, missing)
 
     @parameterized.expand([
         ([1, 1], []),                   # missing couplers

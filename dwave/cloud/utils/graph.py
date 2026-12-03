@@ -18,7 +18,7 @@
    Added ``dwave.cloud.utils.graph`` module.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Sequence, Generator
 from itertools import chain
 from numbers import Integral
 
@@ -52,13 +52,15 @@ def graph_digest(qubits: Iterable[Integral],
 
     Args:
         qubits:
-            Working QPU graph qubits (nodes).
+            Working QPU graph nodes.
         couplers:
-            Working QPU graph couplers (edges).
+            Working QPU graph edges.
         version:
             Digest algorithm version. Only ``version=1`` is supported.
         normalize:
-            Normalize the input graph, ignoring coupler directedness.
+            Normalize the input graph by converting non-canonically ordered edges
+            to canonical (``u < v`` for every edge ``(u, v)``) and by adding
+            the missing nodes implied by edges.
         strict:
             Strict input graph validation. Raises ``ValueError`` on duplicate
             qubits or couplers, and for directed graphs (version 1 of the digest
@@ -67,6 +69,9 @@ def graph_digest(qubits: Iterable[Integral],
     Returns:
         Graph digest as a string (8 hex chars), with a 2-char zero-padded version prefix.
     """
+
+    def _canonicalize_edges(edges: Sequence[tuple]) ->  Generator[tuple]:
+        return ((a, b) if a <= b else (b, a) for a, b in edges)
 
     if version != 1:
         raise ValueError(f"Unknown graph digest {version=}")
@@ -83,15 +88,16 @@ def graph_digest(qubits: Iterable[Integral],
     if any(len(coupler) != 2 for coupler in couplers):
         raise TypeError("All couplers have to be pairs")
 
-    if normalize and strict:
-        # fold a directed graph to undirected
-        couplers = [(a, b) if a <= b else (b, a) for a, b in couplers]
-
-    elif normalize:
-        # fold a directed graph to undirected
-        couplers = {(a, b) if a <= b else (b, a) for a, b in couplers}
-        # add the missing qubits
+    if normalize:
+        # add missing qubits from couplers
         qubits = set().union(qubits, *couplers)
+
+        if strict:
+            # ensure direct graph validation works
+            couplers = list(_canonicalize_edges(couplers))
+        else:
+            # convert directed graph to undirected
+            couplers = set(_canonicalize_edges(couplers))
 
     qubits = sorted(qubits)
     couplers = sorted(couplers)
