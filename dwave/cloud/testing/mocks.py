@@ -142,7 +142,6 @@ def qpu_clique_solver_data(size: int, **kwargs) -> dict:
 
     params = dict(
         name=f"clique_{size}q_mock",
-        graph_id=graph_digest(qubits, couplers),
         description=f"A {size}-qubit mock QPU solver with clique topology",
         qubits=qubits,
         couplers=couplers,
@@ -187,7 +186,6 @@ def qpu_chimera_solver_data(m: int,
 
     params = dict(
         name=f"chimera_{num_qubits}q_mock",
-        graph_id=graph_digest(qubits, couplers),
         description=f"A {num_qubits}-qubit mock QPU solver with chimera topology",
         qubits=qubits,
         couplers=couplers,
@@ -230,7 +228,6 @@ def qpu_pegasus_solver_data(m: int,
 
     params = dict(
         name=f"pegasus_{num_qubits}q_mock",
-        graph_id=graph_digest(qubits, couplers),
         description=f"A {num_qubits}-qubit mock QPU solver with pegasus topology",
         qubits=qubits,
         couplers=couplers,
@@ -268,7 +265,6 @@ def qpu_zephyr_solver_data(m: int,
 
     params = dict(
         name=f"zephyr_{num_qubits}q_mock",
-        graph_id=graph_digest(qubits, couplers),
         description=f"A {num_qubits}-qubit mock QPU solver with zephyr topology",
         qubits=qubits,
         couplers=couplers,
