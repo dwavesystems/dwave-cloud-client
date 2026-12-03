@@ -1319,10 +1319,15 @@ class TestGraphDigest(unittest.TestCase):
             self.assertNotEqual(undirected, directed)
             self.assertEqual(canonical, directed_normalized)
 
-        with self.subTest("missing qubits"):
+        with self.subTest("missing qubits are added from couplers"):
             full = graph_digest([1, 2], [(1, 2)])
             missing = graph_digest([], [(1, 2)], normalize=True)
             self.assertEqual(full, missing)
+
+        with self.subTest("duplicate qubits are normalized"):
+            full = graph_digest([1, 2], [(1, 2)])
+            dups = graph_digest([1, 1, 2], [(1, 2)], normalize=True)
+            self.assertEqual(full, dups)
 
     def _assert_raises(self, exc, *args, **kwargs):
         if exc:
@@ -1351,7 +1356,7 @@ class TestGraphDigest(unittest.TestCase):
         ([], [(1, 2)], None),                       # missing qubits are now normalized
         ([1, 5], [(1, 2)], None),                   # missing qubit
         ([1, 2], [], None),                         # extra qubits are allowed
-        ([1, 1, 2], [], None),                      # duplicate qubits are normalized
+        ([1, 1, 2], [], ValueError),                # duplicate qubits still not allowed
         ([1, 2], [(1, 2), (1, 2)], ValueError),     # duplicate couplers
         ([1, 2], [(1, 2), (2, 1)], ValueError),     # directed couplers
         ([1, 2], [(2, 1)], None),                   # non-canonical couplers are allowed

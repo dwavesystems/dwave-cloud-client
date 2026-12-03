@@ -60,10 +60,10 @@ def graph_digest(qubits: Iterable[Integral],
         normalize:
             Normalize the input graph by converting non-canonically ordered edges
             to canonical (``u < v`` for every edge ``(u, v)``) and by adding
-            the missing nodes implied by edges.
+            missing nodes from edges. Duplicate nodes and edges are ignored.
         strict:
             Strict input graph validation. Raises ``ValueError`` on duplicate
-            qubits or couplers, on missing qubits (referred to in a coupler),
+            qubits or couplers, on missing qubits (referred to by a coupler),
             and for directed graphs (version 1 of the digest algorithm requires
             an undirected graph). In addition, standard type validation is also
             performed.
@@ -97,14 +97,13 @@ def graph_digest(qubits: Iterable[Integral],
             raise TypeError("All couplers have to be pairs")
 
     if normalize:
-        # add missing qubits from couplers
-        qubits = set().union(qubits, *couplers)
-
+        # add missing qubits from couplers and canonicalize edges,
+        # but preserve duplicates so strict validation finds them
         if strict:
-            # ensure direct graph validation works
+            qubits = chain(qubits, set(chain.from_iterable(couplers)).difference(qubits))
             couplers = list(_canonicalize_edges(couplers))
         else:
-            # convert directed graph to undirected
+            qubits = set().union(qubits, *couplers)
             couplers = set(_canonicalize_edges(couplers))
 
     qubits = sorted(qubits)
