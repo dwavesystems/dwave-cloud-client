@@ -1300,7 +1300,7 @@ class TestGraphDigest(unittest.TestCase):
     ])
     def test_type_validation(self, qubits, couplers):
         with self.assertRaises(TypeError):
-            graph_digest(qubits, couplers)
+            graph_digest(qubits, couplers, strict=True)
 
     def test_graph_normalization(self):
         with self.subTest("edge canonicalization"):

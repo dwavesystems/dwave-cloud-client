@@ -65,7 +65,8 @@ def graph_digest(qubits: Iterable[Integral],
             Strict input graph validation. Raises ``ValueError`` on duplicate
             qubits or couplers, on missing qubits (referred to in a coupler),
             and for directed graphs (version 1 of the digest algorithm requires
-            an undirected graph).
+            an undirected graph). In addition, standard type validation is also
+            performed.
 
     Returns:
         Graph digest as a string (8 hex chars for the digest and a 2-char
@@ -82,16 +83,18 @@ def graph_digest(qubits: Iterable[Integral],
         raise ValueError(f"Unknown graph digest {version=}")
 
     # expand iterators to avoid exhaustion on first access
-    if not isinstance(qubits, Sequence):
-        qubits = list(qubits)
-    if not isinstance(couplers, Sequence):
-        couplers = list(couplers)
+    if normalize or strict:
+        if not isinstance(qubits, Sequence):
+            qubits = list(qubits)
+        if not isinstance(couplers, Sequence):
+            couplers = list(couplers)
 
-    # basic type validation
-    if any(not isinstance(qubit, Integral) for qubit in chain(qubits, *couplers)):
-        raise TypeError("Integral qubit values required")
-    if any(len(coupler) != 2 for coupler in couplers):
-        raise TypeError("All couplers have to be pairs")
+    # type validation
+    if strict:
+        if any(not isinstance(qubit, Integral) for qubit in chain(qubits, *couplers)):
+            raise TypeError("Integral qubit values required")
+        if any(len(coupler) != 2 for coupler in couplers):
+            raise TypeError("All couplers have to be pairs")
 
     if normalize:
         # add missing qubits from couplers
