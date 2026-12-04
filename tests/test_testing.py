@@ -196,6 +196,12 @@ class TestSolverDataMocks(unittest.TestCase):
         self.assertEqual(data['properties']['num_qubits'], n)
         self.assertEqual(data['properties']['qubits'], list(range(n)))
 
+    def test_graph_digest(self):
+        qpu1 = mocks.qpu_clique_solver_data(1)
+        qpu2 = mocks.qpu_clique_solver_data(2)
+        self.assertNotEqual(qpu1['identity']['version']['graph_id'],
+                            qpu2['identity']['version']['graph_id'])
+
     @unittest.skipUnless(_graphs, "dwave-graphs not installed")
     def test_qpu_chimera_solver_data(self):
         # 2 x 2 chimera tiles of 1-1 bipartite graphs, overall forming a cycle over 8 qubits

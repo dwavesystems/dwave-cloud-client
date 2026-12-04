@@ -1,0 +1,12 @@
+---
+features:
+  - |
+    Add a QPU working graph digest calculation utility,
+    ``dwave.cloud.utils.graph.graph_digest`` and
+    ``dwave.cloud.solver.StructuredSolver.compute_graph_id``.
+    See `#748 <https://github.com/dwavesystems/dwave-cloud-client/issues/748>`_.
+fixes:
+  - |
+    Structured solver mock data generators in ``dwave.cloud.testing.mocks`` now
+    produce a correct ``graph_id`` (using the ``graph_digest()`` utility),
+    but no longer accept working graphs with non-integral nodes.

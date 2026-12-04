@@ -41,12 +41,20 @@ import requests
 import requests_mock
 from parameterized import parameterized
 
+try:
+    import dwave.graphs
+except ImportError:
+    _graphs = False
+else:
+    _graphs = True
+
 from dwave.cloud.utils.coders import coerce_numpy_to_python
 from dwave.cloud.utils.cli import default_text_input
 from dwave.cloud.utils.decorators import aliasdict, cached, deprecated, retried
 from dwave.cloud.utils.dist import (
     get_contrib_packages, get_distribution, PackageNotFoundError, VersionNotFoundError)
 from dwave.cloud.utils.exception import hasinstance, exception_chain, is_caused_by
+from dwave.cloud.utils.graph import graph_digest
 from dwave.cloud.utils.http import (
     user_agent, default_user_agent, platform_tags, BaseUrlSessionMixin)
 from dwave.cloud.utils.logging import (
@@ -1240,5 +1248,118 @@ class TestLoggingHelpers(unittest.TestCase):
         self.assertEqual(get_caller_name(1), inspect.stack()[1].function)
 
 
-if __name__ == '__main__':
-    unittest.main()
+class TestGraphDigest(unittest.TestCase):
+
+    def test_edge_cases(self):
+        self.assertEqual(graph_digest([], []), '0100000000')
+
+        with self.assertRaises(ValueError):
+            graph_digest([], [], version=2)
+
+    def test_small_sorted(self):
+        qubits = [1, 2, 3]
+        couplers = [[1, 2], [2, 3]]
+        digest = graph_digest(qubits, couplers)
+        self.assertEqual(digest, '0111439a77')
+
+    def test_small_unsorted(self):
+        qubits = [3, 1, 2]
+        couplers = [[2, 3], [1, 2]]
+        digest = graph_digest(qubits, couplers)
+        self.assertEqual(digest, '0111439a77')
+
+    def test_iterable_types(self):
+        qubits = (1, 2, 3)
+        couplers = ((1, 2), (2, 3))
+        expected = '0111439a77'
+
+        self.assertEqual(expected, graph_digest(qubits, couplers))
+        self.assertEqual(expected, graph_digest(list(qubits), list(couplers)))
+        self.assertEqual(expected, graph_digest(set(qubits), set(couplers)))
+        self.assertEqual(expected, graph_digest(iter(qubits), iter(couplers)))
+        self.assertEqual(expected, graph_digest((q for q in qubits), (c for c in couplers)))
+
+    @unittest.skipUnless(_graphs, "dwave-graphs required for zephyr generator")
+    def test_zephyr(self):
+        graph = dwave.graphs.zephyr_graph(12)
+        digest = graph_digest(graph.nodes, graph.edges)
+        self.assertEqual(digest, '01c49c240d')
+
+    def test_node_types(self):
+        self.assertEqual(
+            graph_digest([1], [(2, 3)]),
+            graph_digest([numpy.int8(1)], [(numpy.int16(2), numpy.int32(3))])
+        )
+
+    @parameterized.expand([
+        ([2.0], []),
+        ([], [(1.0, 2)]),
+        ([numpy.float32(1)], []),
+        ('abc', []),
+        ([], ['ab']),
+    ])
+    def test_type_validation(self, qubits, couplers):
+        with self.assertRaises(TypeError):
+            graph_digest(qubits, couplers, strict=True)
+
+    def test_graph_normalization(self):
+        with self.subTest("edge canonicalization"):
+            canonical = graph_digest([1, 2], [(1, 2)])
+            noncanonical = graph_digest([1, 2], [(2, 1)])
+            noncanonical_normalized = graph_digest([1, 2], [(2, 1)], normalize=True)
+
+            self.assertNotEqual(canonical, noncanonical)
+            self.assertEqual(canonical, noncanonical_normalized)
+
+        with self.subTest("graph undirectedness"):
+            undirected = graph_digest([1, 2], [(1, 2)])
+            directed = graph_digest([1, 2], [(1, 2), (2, 1)])
+            directed_normalized = graph_digest([1, 2], [(1, 2), (2, 1)], normalize=True)
+
+            self.assertNotEqual(undirected, directed)
+            self.assertEqual(canonical, directed_normalized)
+
+        with self.subTest("missing qubits are added from couplers"):
+            full = graph_digest([1, 2], [(1, 2)])
+            missing = graph_digest([], [(1, 2)], normalize=True)
+            self.assertEqual(full, missing)
+
+        with self.subTest("duplicate qubits are normalized"):
+            full = graph_digest([1, 2], [(1, 2)])
+            dups = graph_digest([1, 1, 2], [(1, 2)], normalize=True)
+            self.assertEqual(full, dups)
+
+    def _assert_raises(self, exc, *args, **kwargs):
+        if exc:
+            with self.assertRaises(exc):
+                graph_digest(*args, **kwargs)
+        else:
+            self.assertIsInstance(graph_digest(*args, **kwargs), str)
+
+    @parameterized.expand([
+        ([], [], None),                             # sanity check
+        ([1, 2], [(1, 2)], None),                   # sanity check
+        ([], [(1, 2)], ValueError),                 # missing qubits
+        ([1, 5], [(1, 2)], ValueError),             # missing qubit
+        ([1, 2], [], None),                         # extra qubits are allowed
+        ([1, 1, 2], [], ValueError),                # duplicate qubits are not
+        ([1, 2], [(1, 2), (1, 2)], ValueError),     # duplicate couplers
+        ([1, 2], [(1, 2), (2, 1)], ValueError),     # directed graph
+        ([1, 2], [(2, 1)], None),                   # non-canonical couplers are allowed
+    ])
+    def test_strict_validation(self, qubits, couplers, exc):
+        self._assert_raises(exc, qubits, couplers, strict=True)
+
+    @parameterized.expand([
+        ([], [], None),                             # sanity check
+        ([1, 2], [(1, 2)], None),                   # sanity check
+        ([], [(1, 2)], None),                       # missing qubits are now normalized
+        ([1, 5], [(1, 2)], None),                   # missing qubit
+        ([1, 2], [], None),                         # extra qubits are allowed
+        ([1, 1, 2], [], ValueError),                # duplicate qubits still not allowed
+        ([1, 2], [(1, 2), (1, 2)], ValueError),     # duplicate couplers
+        ([1, 2], [(1, 2), (2, 1)], ValueError),     # directed couplers
+        ([1, 2], [(2, 1)], None),                   # non-canonical couplers are allowed
+    ])
+    def test_strict_validation_after_normalization(self, qubits, couplers, exc):
+        self._assert_raises(exc, qubits, couplers, normalize=True, strict=True)
