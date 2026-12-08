@@ -183,9 +183,9 @@ class Client(object):
 
             with upper bound set to ``poll_backoff_max``.
 
-        poll_wait_time (int, in range [0, 30], default=30):
-            When problem status is polled using long polling, this value sets the 
-            maximum time, in seconds, a long polling connection waits for the API 
+        poll_wait_time (int, in range [1, 30], default=30):
+            When problem status is polled using long polling, this value sets the
+            maximum time, in seconds, a long polling connection waits for the API
             response.
 
             .. versionadded:: 0.13.0
