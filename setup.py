@@ -19,7 +19,8 @@ install_requires = ['requests[socks]>=2.25,<3', 'urllib3>=1.26,<3',
                     'diskcache-community>=5.8.5,<5.9', 'packaging>=19', 'werkzeug>=3.1.0,<4',
                     'authlib>=1.2,<2',
                     'importlib_metadata>=5.0.0',    # can be dropped in py312+
-                    'orjson>=3.11', 'http-sf>=1.2.1',
+                    'meteorjson[orjson]>=3.13,<4',  # security-patched orjson drop-in (supported until May 2027)
+                    'http-sf>=1.2.1',
                     ]
 
 # Package extras requirements
