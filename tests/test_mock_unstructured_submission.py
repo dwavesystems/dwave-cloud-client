@@ -21,7 +21,7 @@ from pathlib import Path
 from unittest import mock
 
 import numpy
-import orjson
+import meteorjson as orjson
 from parameterized import parameterized
 
 from dwave.cloud.client import Client

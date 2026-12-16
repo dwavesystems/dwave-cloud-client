@@ -1,0 +1,5 @@
+---
+security:
+  - |
+    Replace ``orjson`` dependency with a temporary security fork, ``meteorjson``,
+    due to multiple unpatched critical vulnerabilities in ``orjson``.

@@ -15,7 +15,6 @@
 import os
 import sys
 import ast
-import orjson
 import shutil
 import subprocess
 from collections import abc
@@ -30,6 +29,7 @@ from typing import Optional
 import click
 import diskcache_community as diskcache
 import requests.exceptions
+import meteorjson as orjson
 
 from dwave.cloud import api
 from dwave.cloud.client import Client

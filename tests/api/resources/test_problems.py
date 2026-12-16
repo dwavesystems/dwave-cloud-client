@@ -15,7 +15,6 @@
 import abc
 import datetime
 import io
-import orjson
 import uuid
 import unittest
 import zlib
@@ -23,6 +22,7 @@ from itertools import chain
 from urllib.parse import urljoin, urlparse, parse_qs
 
 import numpy
+import meteorjson as orjson
 import requests_mock
 
 from parameterized import parameterized

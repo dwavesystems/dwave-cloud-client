@@ -33,13 +33,14 @@ import io
 import concurrent.futures
 import copy
 import logging
-import orjson
 import warnings
 import weakref
 from collections import abc
 from functools import cache, cached_property, partial
 from tempfile import SpooledTemporaryFile
 from typing import Any, BinaryIO, Literal, Optional, TYPE_CHECKING, TypeAlias, Union
+
+import meteorjson as orjson
 
 from dwave.cloud.api.models import (
     SolverConfiguration, SolverIdentity, SolverVersion)

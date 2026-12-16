@@ -13,14 +13,13 @@
 # limitations under the License.
 
 import inspect
-import orjson
 import subprocess
 
 from copy import deepcopy
 from functools import partial
-from pathlib import Path
 
 import dimod
+import meteorjson as orjson
 import requests
 import requests_mock
 from pydantic import TypeAdapter

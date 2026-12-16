@@ -56,7 +56,7 @@ from functools import partial, wraps
 from itertools import chain, zip_longest
 from typing import Optional, Union
 
-import orjson
+import meteorjson as orjson
 from plucky import pluck
 
 from dwave.cloud import api

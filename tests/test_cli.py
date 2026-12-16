@@ -22,7 +22,7 @@ from functools import wraps
 from pathlib import Path
 from unittest import mock
 
-import orjson
+import meteorjson as orjson
 from click.testing import CliRunner
 from parameterized import parameterized
 

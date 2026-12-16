@@ -18,7 +18,6 @@ import inspect
 import io
 import json
 import logging
-import orjson
 import os
 import sqlite3
 import subprocess
@@ -37,6 +36,7 @@ from unittest import mock
 from urllib.parse import urljoin
 
 import numpy
+import meteorjson as orjson
 import requests
 import requests_mock
 from parameterized import parameterized

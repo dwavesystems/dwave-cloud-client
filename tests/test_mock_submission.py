@@ -25,7 +25,7 @@ from unittest import mock
 from urllib.parse import urlencode
 
 import numpy
-import orjson
+import meteorjson as orjson
 import requests_mock
 from parameterized import parameterized
 
