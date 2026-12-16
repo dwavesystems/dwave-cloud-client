@@ -19,12 +19,13 @@ import inspect
 import io
 import itertools
 import logging
-import orjson
 import os
 import re
 import sys
 import types
 from typing import Optional, Union
+
+import meteorjson as orjson
 
 __all__ = []
 

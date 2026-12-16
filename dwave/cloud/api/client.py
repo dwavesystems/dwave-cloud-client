@@ -26,7 +26,7 @@ from collections.abc import Iterable
 from typing import Any, BinaryIO, IO, Optional, TypedDict, TYPE_CHECKING, Union
 
 import http_sf
-import orjson
+import meteorjson as orjson
 import requests
 import urllib3
 import werkzeug

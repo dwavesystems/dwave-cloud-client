@@ -20,7 +20,7 @@ from collections.abc import Iterable
 from typing import Any, Optional, Union
 from unittest import mock
 
-import orjson
+import meteorjson as orjson
 from requests.exceptions import HTTPError
 from requests.structures import CaseInsensitiveDict
 

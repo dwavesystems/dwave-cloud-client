@@ -8,7 +8,7 @@ diskcache-community>=5.8.5,<5.9
 packaging>=19
 werkzeug>=3.1.0,<4
 authlib>=1.2,<2
-meteorjson[orjson]>=3.13,<4
+meteorjson>=3.13,<4
 http-sf>=1.2.1
 
 # bring in py312 semantics of importlib.metadata.entry_points()

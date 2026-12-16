@@ -17,11 +17,11 @@ from __future__ import annotations
 import ast
 import copy
 import logging
-import orjson
 from collections import abc
 from enum import StrEnum
 from typing import Optional, Union, Literal, Any, Annotated
 
+import meteorjson as orjson
 import urllib3
 from pydantic import BaseModel, BeforeValidator, NonNegativeInt, Field, model_validator
 

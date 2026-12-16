@@ -15,12 +15,12 @@
 from __future__ import annotations
 
 import io
-import orjson
 import warnings
 from collections import abc
 from typing import Callable, Union, Optional, get_type_hints, TYPE_CHECKING
 from functools import wraps
 
+import meteorjson as orjson
 from pydantic import TypeAdapter
 
 from dwave.cloud.api import constants, models
